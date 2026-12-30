@@ -21,6 +21,16 @@ class Settings(BaseSettings):
     FX_AUTO_TOLERANCE_PCT: Decimal = Decimal("1.00")
     FX_SOFT_FLAG_PCT: Decimal = Decimal("2.00")
 
+    def normalized_database_url(self) -> str:
+        url = (self.DATABASE_URL or "").strip()
+        if url.startswith("postgres://"):
+            url = "postgresql+psycopg://" + url[len("postgres://"):]
+        elif url.startswith("postgresql://") and "+psycopg" not in url:
+            url = "postgresql+psycopg://" + url[len("postgresql://"):]
+        # Strip channel_binding=require if present (compat with psycopg pooler)
+        url = url.replace("&channel_binding=require", "").replace("channel_binding=require&", "")
+        return url
+
     def fee_cap_for(self, currency: str) -> Decimal:
         caps = {
             "HKD": self.BANK_FEE_CAP_HKD,

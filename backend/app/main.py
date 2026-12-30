@@ -66,16 +66,34 @@ def _safe_csv_cell(value: object) -> str:
     return s
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
+_BOOTSTRAPPED = False
+
+
+def _ensure_bootstrapped() -> None:
+    global _BOOTSTRAPPED
+    if _BOOTSTRAPPED:
+        return
     init_db()
     if settings.AUTO_SEED:
         with SessionLocal() as db:
             seed_demo_data(db)
+    _BOOTSTRAPPED = True
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    _ensure_bootstrapped()
     yield
 
 
 app = FastAPI(title=settings.APP_NAME, version="1.0.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def _lazy_bootstrap_middleware(request, call_next):
+    if not _BOOTSTRAPPED:
+        _ensure_bootstrapped()
+    return await call_next(request)
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
