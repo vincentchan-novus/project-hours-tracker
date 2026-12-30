@@ -1,0 +1,15 @@
+# Secrets & local env
+.env
+*.db
+backups/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

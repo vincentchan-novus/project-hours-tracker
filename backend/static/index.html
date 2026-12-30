@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Hours Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    .tabular { font-variant-numeric: tabular-nums; }
+    .panel {
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      border-radius: 10px;
+    }
+    .dark .panel {
+      border-color: #27272a;
+      background: #18181b;
+    }
+    .heat-cell {
+      min-width: 32px;
+      height: 30px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background-color 120ms ease;
+    }
+    .heat-cell:hover {
+      outline: 1.5px solid #2563eb;
+      outline-offset: -1.5px;
+    }
+  </style>
+</head>
+<body class="bg-[#f8f9fb] text-zinc-900 dark:bg-[#0f0f11] dark:text-zinc-100 min-h-screen antialiased">
+  <!-- Login View -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm panel p-6 space-y-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-md bg-zinc-900 dark:bg-zinc-100 flex items-center justify-center text-white dark:text-zinc-900 text-xs font-bold">P</div>
+          <div class="leading-tight">
+            <div class="text-sm font-semibold tracking-tight" data-i18n="brand.name">Project Hours Tracker</div>
+            <div class="text-[11px] text-zinc-400" data-i18n="login.subtitle">Sign in to continue</div>
+          </div>
+        </div>
+        <div class="inline-flex rounded-md border border-zinc-200 dark:border-zinc-700 overflow-hidden text-[11px] font-medium">
+          <button type="button" id="loginLangEn" class="px-2 py-1">EN</button>
+          <button type="button" id="loginLangZh" class="px-2 py-1">繁中</button>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-3.5 text-[13px]">
+        <div id="loginError" class="hidden px-3 py-2 rounded-md border border-rose-200 bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20 text-[12px]"></div>
+        <label class="block">
+          <span class="text-zinc-500 text-[12px]" data-i18n="login.email">Email</span>
+          <input id="loginEmail" type="email" required autocomplete="username" placeholder="name@company.com" class="mt-1 w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900" />
+        </label>
+        <label class="block">
+          <span class="text-zinc-500 text-[12px]" data-i18n="login.password">Password</span>
+          <input id="loginPassword" type="password" required autocomplete="current-password" class="mt-1 w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900" />
+        </label>
+        <button type="submit" id="loginSubmitBtn" class="w-full py-2 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="login.submit">Sign in</button>
+      </form>
+
+      <div class="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+        <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400" data-i18n="login.demoTitle">Demo accounts (click to auto-fill)</div>
+        <div class="grid grid-cols-1 gap-1.5 text-[12px]">
+          <button type="button" onclick="fillLogin('admin@novus-hk.com','Admin@2026')" class="flex items-center justify-between px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-left">
+            <span class="font-medium">Admin</span>
+            <span class="text-[11px] text-zinc-400 font-mono">admin@novus-hk.com</span>
+          </button>
+          <button type="button" onclick="fillLogin('alex.chan@novus-hk.com','User@2026')" class="flex items-center justify-between px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-left">
+            <span class="font-medium">PM · Alex Chan</span>
+            <span class="text-[11px] text-zinc-400 font-mono">alex.chan@novus-hk.com</span>
+          </button>
+          <button type="button" onclick="fillLogin('mei.wong@novus-hk.com','User@2026')" class="flex items-center justify-between px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-left">
+            <span class="font-medium">SA · Mei Wong</span>
+            <span class="text-[11px] text-zinc-400 font-mono">mei.wong@novus-hk.com</span>
+          </button>
+          <button type="button" onclick="fillLogin('ken.lau@novus-hk.com','User@2026')" class="flex items-center justify-between px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-left">
+            <span class="font-medium">DR · Ken Lau</span>
+            <span class="text-[11px] text-zinc-400 font-mono">ken.lau@novus-hk.com</span>
+          </button>
+          <button type="button" onclick="fillLogin('sara.lam@novus-hk.com','User@2026')" class="flex items-center justify-between px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-left">
+            <span class="font-medium">Support · Sara Lam</span>
+            <span class="text-[11px] text-zinc-400 font-mono">sara.lam@novus-hk.com</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authenticated App Shell -->
+  <div id="appShell" class="hidden">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141416]">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-4">
+      <!-- Brand + Mobile Menu Button -->
+      <div class="flex items-center gap-2 shrink-0 min-w-0">
+        <button id="mobileMenuBtn" type="button" class="lg:hidden p-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label="Menu">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="w-7 h-7 rounded-md bg-zinc-900 dark:bg-zinc-100 flex items-center justify-center text-white dark:text-zinc-900 text-xs font-bold tracking-tight shrink-0">P</div>
+        <div class="leading-tight truncate">
+          <span class="text-sm font-semibold tracking-tight" data-i18n="brand.name">Project Hours Tracker</span>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav id="navTabs" class="hidden lg:flex items-center gap-1">
+        <button data-tab="dashboard" data-i18n="nav.dashboard" class="tab-btn px-3 py-1.5 text-[13px] font-medium rounded-md"></button>
+        <button data-tab="calendar" data-i18n="nav.calendar" class="tab-btn px-3 py-1.5 text-[13px] font-medium rounded-md"></button>
+        <button data-tab="projects" data-i18n="nav.projects" class="tab-btn px-3 py-1.5 text-[13px] font-medium rounded-md"></button>
+        <button data-tab="groups" data-i18n="nav.groups" class="tab-btn px-3 py-1.5 text-[13px] font-medium rounded-md"></button>
+        <button data-tab="users" id="usersTabBtn" data-i18n="nav.users" class="tab-btn px-3 py-1.5 text-[13px] font-medium rounded-md"></button>
+        <button data-tab="audit" data-i18n="nav.audit" class="tab-btn px-3 py-1.5 text-[13px] font-medium rounded-md"></button>
+      </nav>
+
+      <!-- Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <span id="healthBadge" class="hidden 2xl:inline-flex items-center gap-1.5 text-[11px] px-2 py-1 rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span id="healthText">—</span>
+        </span>
+        <div class="inline-flex rounded-md border border-zinc-200 dark:border-zinc-700 overflow-hidden text-[11px] sm:text-[12px] font-medium">
+          <button id="langEn" class="px-2 sm:px-2.5 py-1 transition-colors">EN</button>
+          <button id="langZh" class="px-2 sm:px-2.5 py-1 transition-colors">繁中</button>
+        </div>
+        <button id="themeToggle" class="px-2 sm:px-2.5 py-1 text-[11px] sm:text-[12px] rounded-md border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300" aria-label="Toggle theme">
+          <span id="themeLabel"></span>
+        </button>
+        <div class="hidden xl:flex items-center gap-1.5 text-[12px] pl-2 border-l border-zinc-200 dark:border-zinc-800">
+          <span id="currentUserName" class="font-medium max-w-[120px] truncate"></span>
+          <span id="currentUserRole" class="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-[10px] font-semibold uppercase"></span>
+        </div>
+        <button id="logoutBtn" class="hidden sm:inline-flex px-2.5 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300" data-i18n="login.logout"></button>
+      </div>
+    </div>
+
+    <!-- Mobile / Tablet / iPad Drawer Menu -->
+    <div id="mobileMenu" class="hidden lg:hidden border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141416] px-3 py-2 space-y-1">
+      <button data-tab="dashboard" data-i18n="nav.dashboard" class="m-tab-btn w-full text-left px-3 py-2 text-[13px] font-medium rounded-md"></button>
+      <button data-tab="calendar" data-i18n="nav.calendar" class="m-tab-btn w-full text-left px-3 py-2 text-[13px] font-medium rounded-md"></button>
+      <button data-tab="projects" data-i18n="nav.projects" class="m-tab-btn w-full text-left px-3 py-2 text-[13px] font-medium rounded-md"></button>
+      <button data-tab="groups" data-i18n="nav.groups" class="m-tab-btn w-full text-left px-3 py-2 text-[13px] font-medium rounded-md"></button>
+      <button data-tab="users" id="mUsersTabBtn" data-i18n="nav.users" class="m-tab-btn w-full text-left px-3 py-2 text-[13px] font-medium rounded-md"></button>
+      <button data-tab="audit" data-i18n="nav.audit" class="m-tab-btn w-full text-left px-3 py-2 text-[13px] font-medium rounded-md"></button>
+      <div class="pt-2 mt-2 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between px-3 py-1">
+        <div class="text-[12px]">
+          <span id="mCurrentUserName" class="font-medium"></span>
+          <span id="mCurrentUserRole" class="ml-1.5 px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[10px] font-semibold uppercase"></span>
+        </div>
+        <button id="mLogoutBtn" class="px-2.5 py-1 text-[12px] rounded-md border border-zinc-200 dark:border-zinc-700 text-rose-600 dark:text-rose-400" data-i18n="login.logout"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-3 sm:px-5 py-4 sm:py-6">
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg text-[13px] font-medium shadow-lg text-white bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900"></div>
+
+    <!-- 1. OVERVIEW / DASHBOARD -->
+    <section id="tab-dashboard" class="space-y-5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight" data-i18n="dash.title"></h1>
+          <p class="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5" data-i18n="dash.subtitle"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="dashMonth" type="month" value="2026-10" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900" />
+          <a id="csvExportLink" href="/api/v1/exports/projects.csv?month=2026-10" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-medium" data-i18n="dash.export"></a>
+        </div>
+      </div>
+
+      <div id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 panel p-4 overflow-hidden min-w-0">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-[13px] font-semibold" data-i18n="dash.chartProjects"></h2>
+            <span class="text-[11px] text-zinc-400" data-i18n="dash.chartProjectsHint"></span>
+          </div>
+          <div id="chartProjects" class="w-full h-64 sm:h-72"></div>
+        </div>
+        <div class="panel p-4 overflow-hidden min-w-0">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-[13px] font-semibold" data-i18n="dash.chartRoles"></h2>
+            <span class="text-[11px] text-zinc-400" data-i18n="dash.chartRolesHint"></span>
+          </div>
+          <div id="chartRoles" class="w-full h-64 sm:h-72"></div>
+        </div>
+      </div>
+
+      <div class="panel p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-[13px] font-semibold" data-i18n="dash.chartScurve"></h2>
+          <span class="text-[11px] text-zinc-400" data-i18n="dash.chartScurveHint"></span>
+        </div>
+        <div id="chartScurve" class="w-full h-60"></div>
+      </div>
+
+      <div class="panel overflow-hidden">
+        <div class="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+          <h2 class="text-[13px] font-semibold" data-i18n="dash.tableTitle"></h2>
+          <span class="text-[11px] text-zinc-400" data-i18n="dash.tableHint"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-[13px] text-left">
+            <thead class="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500 text-[11px] font-medium border-b border-zinc-200 dark:border-zinc-800">
+              <tr>
+                <th class="px-4 py-2.5" data-i18n="col.code"></th>
+                <th class="px-4 py-2.5" data-i18n="col.project"></th>
+                <th class="px-4 py-2.5" data-i18n="col.model"></th>
+                <th class="px-4 py-2.5 text-right" data-i18n="col.target"></th>
+                <th class="px-4 py-2.5 text-right" data-i18n="col.billable"></th>
+                <th class="px-4 py-2.5 text-right" data-i18n="col.nonbill"></th>
+                <th class="px-4 py-2.5 text-right" data-i18n="col.actual"></th>
+                <th class="px-4 py-2.5 w-36" data-i18n="col.progress"></th>
+                <th class="px-4 py-2.5" data-i18n="col.status"></th>
+              </tr>
+            </thead>
+            <tbody id="dashProjectTable" class="divide-y divide-zinc-200 dark:divide-zinc-800 tabular"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. TIMESHEET CALENDAR -->
+    <section id="tab-calendar" class="hidden space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight" data-i18n="cal.title"></h1>
+          <p class="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5" data-i18n="cal.subtitle"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="calMonth" type="month" value="2026-10" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900" />
+          <button id="openCopyModalBtn" type="button" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-medium" data-i18n="cal.copyRange"></button>
+          <button id="calMultiToggleBtn" type="button" class="hidden text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-medium" data-i18n="cal.selectMode"></button>
+          <button id="calBulkDeleteBtn" type="button" class="hidden text-[13px] px-3 py-1.5 rounded-md bg-rose-600 text-white font-medium hover:bg-rose-700"></button>
+          <button id="calClearSelBtn" type="button" class="hidden text-[13px] px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 text-zinc-500" data-i18n="cal.clearSel"></button>
+          <button id="openLogModalBtn" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="cal.add"></button>
+        </div>
+      </div>
+
+      <div class="panel overflow-x-auto p-3">
+        <table id="calendarGrid" class="text-[11px] border-collapse w-full tabular"></table>
+      </div>
+
+      <div class="panel overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 text-[13px] font-semibold" data-i18n="cal.recent"></div>
+        <div class="overflow-x-auto max-h-80">
+          <table class="w-full text-[13px] text-left">
+            <thead class="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500 text-[11px] border-b border-zinc-200 dark:border-zinc-800">
+              <tr>
+                <th id="calSelAllTh" class="hidden px-3 py-2 w-8"><input id="calSelAllCb" type="checkbox" /></th>
+                <th class="px-3 py-2" data-i18n="col.date"></th>
+                <th class="px-3 py-2" data-i18n="col.project"></th>
+                <th class="px-3 py-2" data-i18n="col.group"></th>
+                <th class="px-3 py-2" data-i18n="col.user"></th>
+                <th class="px-3 py-2 text-right" data-i18n="col.hours"></th>
+                <th class="px-3 py-2" data-i18n="col.type"></th>
+                <th class="px-3 py-2" data-i18n="col.remarks"></th>
+                <th class="px-3 py-2 text-right" data-i18n="col.actions"></th>
+              </tr>
+            </thead>
+            <tbody id="calEntriesTable" class="divide-y divide-zinc-200 dark:divide-zinc-800 tabular"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PROJECTS & TARGETS -->
+    <section id="tab-projects" class="hidden space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight" data-i18n="proj.title"></h1>
+          <p class="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5" data-i18n="proj.subtitle"></p>
+        </div>
+        <button id="openProjectModalBtn" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="proj.new"></button>
+      </div>
+      <div id="projectsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- 4. USER GROUPS -->
+    <section id="tab-groups" class="hidden space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight" data-i18n="grp.title"></h1>
+          <p class="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5" data-i18n="grp.subtitle"></p>
+        </div>
+        <button id="openGroupModalBtn" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="grp.new"></button>
+      </div>
+      <div class="panel overflow-hidden">
+        <table class="w-full text-[13px] text-left">
+          <thead class="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500 text-[11px] border-b border-zinc-200 dark:border-zinc-800">
+            <tr>
+              <th class="px-4 py-2.5" data-i18n="col.code"></th>
+              <th class="px-4 py-2.5" data-i18n="col.name"></th>
+              <th class="px-4 py-2.5 text-right" data-i18n="col.rate"></th>
+              <th class="px-4 py-2.5 text-right" data-i18n="col.members"></th>
+              <th class="px-4 py-2.5 text-right" data-i18n="col.entries"></th>
+              <th class="px-4 py-2.5" data-i18n="col.status"></th>
+              <th class="px-4 py-2.5 text-right" data-i18n="col.actions"></th>
+            </tr>
+          </thead>
+          <tbody id="groupsTable" class="divide-y divide-zinc-200 dark:divide-zinc-800 tabular"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. USERS (Admin Only) -->
+    <section id="tab-users" class="hidden space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight" data-i18n="usr.title"></h1>
+          <p class="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5" data-i18n="usr.subtitle"></p>
+        </div>
+        <button id="openUserModalBtn" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="usr.new"></button>
+      </div>
+      <div class="panel overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-[13px] text-left">
+            <thead class="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500 text-[11px] border-b border-zinc-200 dark:border-zinc-800">
+              <tr>
+                <th class="px-4 py-2.5" data-i18n="col.name"></th>
+                <th class="px-4 py-2.5" data-i18n="login.email"></th>
+                <th class="px-4 py-2.5" data-i18n="col.group"></th>
+                <th class="px-4 py-2.5" data-i18n="usr.role"></th>
+                <th class="px-4 py-2.5 text-right" data-i18n="col.entries"></th>
+                <th class="px-4 py-2.5" data-i18n="col.status"></th>
+                <th class="px-4 py-2.5 text-right" data-i18n="col.actions"></th>
+              </tr>
+            </thead>
+            <tbody id="usersTable" class="divide-y divide-zinc-200 dark:divide-zinc-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. AUDIT LOG -->
+    <section id="tab-audit" class="hidden space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight" data-i18n="audit.title"></h1>
+          <p class="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5" data-i18n="audit.subtitle"></p>
+        </div>
+        <span id="chainBadge" class="text-[12px] px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium">—</span>
+      </div>
+      <div class="panel overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-[12px] text-left">
+            <thead class="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500 text-[11px] border-b border-zinc-200 dark:border-zinc-800">
+              <tr>
+                <th class="px-3 py-2">#</th>
+                <th class="px-3 py-2" data-i18n="col.time"></th>
+                <th class="px-3 py-2" data-i18n="col.actor"></th>
+                <th class="px-3 py-2" data-i18n="col.action"></th>
+                <th class="px-3 py-2" data-i18n="col.entity"></th>
+                <th class="px-3 py-2" data-i18n="col.summary"></th>
+                <th class="px-3 py-2" data-i18n="col.refHash"></th>
+              </tr>
+            </thead>
+            <tbody id="auditTable" class="divide-y divide-zinc-200 dark:divide-zinc-800 tabular"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Log Hours -->
+  <div id="logModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <form id="logForm" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 w-full max-w-md space-y-3 shadow-xl">
+      <h3 class="text-sm font-semibold" data-i18n="modal.logTitle"></h3>
+      <div class="grid grid-cols-2 gap-3 text-[13px]">
+        <label class="col-span-2"><span class="text-zinc-500 text-[12px]" data-i18n="col.project"></span>
+          <select id="logProject" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent"></select>
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="col.group"></span>
+          <select id="logGroup" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent"></select>
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="col.user"></span>
+          <select id="logUser" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent"></select>
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="col.date"></span>
+          <input id="logDate" type="date" value="2026-10-15" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="col.hours"></span>
+          <input id="logHours" type="number" step="0.5" min="0.5" max="24" value="8" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label class="col-span-2"><span class="text-zinc-500 text-[12px]" data-i18n="col.type"></span>
+          <select id="logType" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent">
+            <option value="billable" data-i18n="type.billable"></option>
+            <option value="non_billable_project" data-i18n="type.non_billable_project"></option>
+            <option value="internal_overhead" data-i18n="type.internal_overhead"></option>
+          </select>
+        </label>
+        <label class="col-span-2"><span class="text-zinc-500 text-[12px]" data-i18n="modal.remarksHint"></span>
+          <textarea id="logRemarks" rows="2" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent"></textarea>
+        </label>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button type="button" id="logDeleteBtn" class="hidden text-[13px] px-3 py-1.5 rounded-md border border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10" data-i18n="grp.delete"></button>
+        <div class="flex justify-end gap-2 ml-auto">
+          <button type="button" onclick="closeModal('logModal')" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700" data-i18n="btn.cancel"></button>
+          <button type="submit" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="btn.save"></button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: Create / Edit User Group -->
+  <div id="groupModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <form id="groupForm" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 w-full max-w-sm space-y-3 shadow-xl">
+      <h3 id="groupModalTitle" class="text-sm font-semibold" data-i18n="modal.groupTitle"></h3>
+      <input type="hidden" id="grpId" />
+      <div class="space-y-2.5 text-[13px]">
+        <label class="block"><span class="text-zinc-500 text-[12px]" data-i18n="col.code"></span>
+          <input id="grpCode" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label class="block"><span class="text-zinc-500 text-[12px]" data-i18n="col.name"></span>
+          <input id="grpName" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label class="block"><span class="text-zinc-500 text-[12px]" data-i18n="col.rate"></span>
+          <input id="grpRate" type="number" step="50" value="1200" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label class="block"><span class="text-zinc-500 text-[12px]" data-i18n="modal.color"></span>
+          <input id="grpColor" type="color" value="#2563EB" class="mt-1 w-full h-9 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('groupModal')" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700" data-i18n="btn.cancel"></button>
+        <button type="submit" id="grpSubmitBtn" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="btn.save"></button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: Create / Edit Project -->
+  <div id="projectModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <form id="projectForm" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 w-full max-w-md space-y-3 shadow-xl">
+      <h3 id="projectModalTitle" class="text-sm font-semibold"></h3>
+      <input type="hidden" id="prjId" />
+      <div class="grid grid-cols-2 gap-3 text-[13px]">
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="col.code"></span>
+          <input id="prjCode" required placeholder="TJ-HK-NEW26" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="col.client"></span>
+          <input id="prjClient" value="TAMJAI" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label class="col-span-2"><span class="text-zinc-500 text-[12px]" data-i18n="col.name"></span>
+          <input id="prjName" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.brand"></span>
+          <input id="prjBrand" value="TamJai" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="proj.region"></span>
+          <input id="prjRegion" value="HK" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="col.model"></span>
+          <select id="prjModel" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent">
+            <option value="tm_capped" data-i18n="model.tm_capped"></option>
+            <option value="fixed_bid" data-i18n="model.fixed_bid"></option>
+            <option value="sla_retainer" data-i18n="model.sla_retainer"></option>
+            <option value="rollout_retainer" data-i18n="model.rollout_retainer"></option>
+          </select>
+        </label>
+        <label id="prjTargetWrap"><span class="text-zinc-500 text-[12px]" data-i18n="proj.target"></span>
+          <input id="prjTarget" type="number" step="0.5" value="200" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('projectModal')" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700" data-i18n="btn.cancel"></button>
+        <button type="submit" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="btn.save"></button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: Update Project Target -->
+  <div id="targetModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <form id="targetForm" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 w-full max-w-sm space-y-3 shadow-xl">
+      <h3 class="text-sm font-semibold" data-i18n="modal.targetTitle"></h3>
+      <input type="hidden" id="tgtProjId" />
+      <p id="tgtProjLabel" class="text-[12px] text-zinc-500"></p>
+      <div class="space-y-2.5 text-[13px]">
+        <label class="block"><span class="text-zinc-500 text-[12px]" data-i18n="modal.newTarget"></span>
+          <input id="tgtHours" type="number" step="0.5" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label class="block"><span class="text-zinc-500 text-[12px]" data-i18n="modal.reason"></span>
+          <select id="tgtReason" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent">
+            <option value="CLIENT_CR" data-i18n="reason.CLIENT_CR"></option>
+            <option value="SCOPE_REDUCTION" data-i18n="reason.SCOPE_REDUCTION"></option>
+            <option value="ROLLOVER_ADJUSTMENT" data-i18n="reason.ROLLOVER_ADJUSTMENT"></option>
+            <option value="INTERNAL_REBASELINE" data-i18n="reason.INTERNAL_REBASELINE"></option>
+          </select>
+        </label>
+        <label class="block"><span class="text-zinc-500 text-[12px]" data-i18n="modal.crRef"></span>
+          <input id="tgtCrRef" placeholder="CR-2026-014" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('targetModal')" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700" data-i18n="btn.cancel"></button>
+        <button type="submit" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="btn.save"></button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: Copy & Paste Selected Period -->
+  <div id="copyModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <form id="copyForm" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 w-full max-w-md space-y-3.5 shadow-xl">
+      <div>
+        <h3 class="text-sm font-semibold" data-i18n="copy.title"></h3>
+        <p class="text-[12px] text-zinc-500 mt-0.5" data-i18n="copy.subtitle"></p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 text-[11px]">
+        <button type="button" onclick="applyCopyPreset('week1')" class="px-2 py-1 rounded border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800" data-i18n="copy.presetWeek1"></button>
+        <button type="button" onclick="applyCopyPreset('month')" class="px-2 py-1 rounded border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800" data-i18n="copy.presetMonth"></button>
+        <button type="button" onclick="applyCopyTarget('nextWeek')" class="px-2 py-1 rounded border border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10" data-i18n="copy.targetNextWeek"></button>
+        <button type="button" onclick="applyCopyTarget('nextMonth')" class="px-2 py-1 rounded border border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10" data-i18n="copy.targetNextMonth"></button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-[13px]">
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="copy.from"></span>
+          <input id="copyFrom" type="date" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label><span class="text-zinc-500 text-[12px]" data-i18n="copy.to"></span>
+          <input id="copyTo" type="date" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label class="col-span-2"><span class="text-zinc-500 text-[12px]" data-i18n="copy.targetStart"></span>
+          <input id="copyTargetStart" type="date" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label class="col-span-2 flex items-center gap-2 text-[12px] text-zinc-600 dark:text-zinc-300">
+          <input id="copyOverwrite" type="checkbox" class="rounded" />
+          <span data-i18n="copy.overwrite"></span>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('copyModal')" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700" data-i18n="btn.cancel"></button>
+        <button type="submit" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="copy.submit"></button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: Create / Edit User (Admin) -->
+  <div id="userModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <form id="userForm" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 w-full max-w-sm space-y-3 shadow-xl">
+      <h3 id="userModalTitle" class="text-sm font-semibold"></h3>
+      <input type="hidden" id="usrId" />
+      <div class="space-y-2.5 text-[13px]">
+        <label class="block"><span class="text-zinc-500 text-[12px]" data-i18n="col.name"></span>
+          <input id="usrName" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label class="block"><span class="text-zinc-500 text-[12px]" data-i18n="login.email"></span>
+          <input id="usrEmail" type="email" required class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <label class="block"><span id="usrPasswordLabel" class="text-zinc-500 text-[12px]"></span>
+          <input id="usrPassword" type="password" minlength="6" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent" />
+        </label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="block"><span class="text-zinc-500 text-[12px]" data-i18n="usr.role"></span>
+            <select id="usrRole" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent">
+              <option value="admin">Admin</option>
+              <option value="pm">PM</option>
+              <option value="sa">SA</option>
+              <option value="dr">DR</option>
+              <option value="support">Support</option>
+            </select>
+          </label>
+          <label class="block"><span class="text-zinc-500 text-[12px]" data-i18n="col.group"></span>
+            <select id="usrGroup" class="mt-1 w-full px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-transparent"></select>
+          </label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('userModal')" class="text-[13px] px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700" data-i18n="btn.cancel"></button>
+        <button type="submit" class="text-[13px] px-3.5 py-1.5 rounded-md bg-blue-600 text-white font-medium hover:bg-blue-700" data-i18n="btn.save"></button>
+      </div>
+    </form>
+  </div>
+
+  </div><!-- /appShell -->
+  <script src="/static/app.js?v=17"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Render Blueprint for Project Hours Tracker (Free Tier + Neon PostgreSQL)
+services:
+  - type: web
+    name: project-hours-tracker
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_NAME
+        value: Project Hours Tracker
+      - key: APP_ENV
+        value: production
+      - key: AUTO_SEED
+        value: "true"
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false # Paste your Neon URL starting with postgresql+psycopg://

@@ -1,0 +1,17 @@
+Please help to write webapp prompt for google AI Pro and using different appropriate roles of AI agents to have a deep research 
+this Novus company for "Project Management for Actual Used hours and Target Hours for each project for PM to use dash to manage and allow 
+different roles of stakeholder to input their actual used hour in each projects with remarks, so Mark Projects Billable Hours in each calendar date in current month by Different users (e.g. 1. Project Manager (PM), 2. Solution Architect (SA), 3. Developers (DR) 4. IT Support (Support)
+, they need to input the no. of hours and select which project and billable or non billable and target total number of hours for this project can be setup by admin and 
+the dashboard would shown Current Total no. of hours used / Target Total no. of hours and build the chart/diagram to show the total consumed hours for different projects" functions and features in their industry and the webapp with frontend, backend pages and 
+PostgreSQL database, Redis and programming language python, some packages like OCR, STT and TTS are required to use and to do so. Please use reasoning AI and appropriate different roles of 
+AI agents (e.g. Finance Controller, CFO, Film Producer, Art Director, 3D/4D/5D Designer, Senior Frontend, Backend developers, Project Manager, Devops, SecOps, 
+Tamjai Industries Experts, CEO of Tamjai, Sales and Marketing Director, etc.) They require to use agent to agent to discuss in details and 
+finalize the Business Requirement and System Architecture Design and System Implementation Plan for this webapp project before implementation.
+Please help to study the Business requirement for the bank reconcilation functions and features and some sample data for your study and review and add into this webapp for implement also.
+
+
+Your Neon PostgreSQL project (Novus Project Hours Tracker, Singapore ap-southeast-1) is open with the Connect dialog ready:
+
+Host (pooled): ep-jolly-feather-bstku060-pooler.c-7.ap-southeast-1.aws.neon.tech
+Database: neondb · Role: neondb_owner · Branch: production
+You can click Show password / Copy snippet directly in the Neon tab when we're ready to deploy (we'll replace the leading postgresql:// with postgresql+psycopg://).

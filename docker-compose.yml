@@ -1,0 +1,100 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: projectbill-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: projectbill
+      POSTGRES_USER: projectbill
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-projectbill_dev_pw}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U projectbill -d projectbill"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis-cache:
+    image: redis:7-alpine
+    container_name: projectbill-redis-cache
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis-core:
+    image: redis:7-alpine
+    container_name: projectbill-redis-core
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "6380:6379"
+    volumes:
+      - rediscore:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: projectbill-api
+    restart: unless-stopped
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: postgresql+psycopg://projectbill:${POSTGRES_PASSWORD:-projectbill_dev_pw}@postgres:5432/projectbill
+      REDIS_CACHE_URL: redis://redis-cache:6379/0
+      REDIS_CORE_URL: redis://redis-core:6379/0
+      AUTO_SEED: "true"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-core:
+        condition: service_healthy
+
+  pg-backup:
+    image: postgres:16-alpine
+    container_name: projectbill-pg-backup
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGDATABASE: projectbill
+      PGUSER: projectbill
+      PGPASSWORD: ${POSTGRES_PASSWORD:-projectbill_dev_pw}
+      BACKUP_KEEP_DAYS: "7"
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: >
+      sh -c '
+      while true; do
+        TS=$$(date +%Y%m%d_%H%M%S);
+        echo "[pg-backup] Creating /backups/projectbill_$${TS}.sql.gz ...";
+        pg_dump --clean --if-exists | gzip > "/backups/projectbill_$${TS}.sql.gz";
+        find /backups -name "projectbill_*.sql.gz" -mtime +$${BACKUP_KEEP_DAYS} -delete;
+        echo "[pg-backup] Backup complete. Sleeping 24h.";
+        sleep 86400;
+      done
+      '
+
+volumes:
+  pgdata:
+  rediscore:
